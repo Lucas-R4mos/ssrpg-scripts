@@ -1,153 +1,157 @@
-import Pets/Wisp
-import Fishing
+func Main()
+    import Pets/Wisp
+    import Fishing
 
-var FallenGod = "Blade of the Fallen God"
-var hpThreshold = 10
+    var FallenGod = "Blade of the Fallen God"
+    var hpThreshold = 10
 
-// DEBUFF VARS
-var debuff_armor_fatigue
-var debuff_dot
-var debuff_dot2
-var debuff_chill
-var debuff_damage
+    // DEBUFF VARS
+    var debuff_armor_fatigue
+    var debuff_dot
+    var debuff_dot2
+    var debuff_chill
+    var debuff_damage
 
-func LoadDebuffs()
-    ?foe.debuffs.string = "debuff_armor_fatigue"
-        debuff_armor_fatigue = true
-    :
-        debuff_armor_fatigue = false
-    ?foe.debuffs.string = "debuff_dot"
-        debuff_dot = true
-    :
-        debuff_dot = false
-    ?foe.debuffs.string = "debuff_dot2"
-        debuff_dot2 = true
-    :
-        debuff_dot2 = false
-    ?foe.debuffs.string = "debuff_chill"
-        debuff_chill = true
-    :
-        debuff_chill = false
-    ?foe.debuffs.string = "debuff_damage"
-        debuff_damage = true
-    :
-        debuff_damage = false
-    
-
-
-func Debug()
-    >`1,22,@foe.debuffs.string@
+    func LoadDebuffs()
+        ?foe.debuffs.string = "debuff_armor_fatigue"
+            debuff_armor_fatigue = true
+        :
+            debuff_armor_fatigue = false
+        ?foe.debuffs.string = "debuff_dot"
+            debuff_dot = true
+        :
+            debuff_dot = false
+        ?foe.debuffs.string = "debuff_dot2"
+            debuff_dot2 = true
+        :
+            debuff_dot2 = false
+        ?foe.debuffs.string = "debuff_chill"
+            debuff_chill = true
+        :
+            debuff_chill = false
+        ?foe.debuffs.string = "debuff_damage"
+            debuff_damage = true
+        :
+            debuff_damage = false
 
 
-func Dodge()
-    equipL mind_stone
 
-func Bash()
-    equipL triskelion
-    ?item.GetCooldown("bashing_shield") <= 0
-        equipR bashing shield
-    :?item.GetCooldown("dashing_shield") <= 0
-        equipR dashing shield
+    func Debug()
+        >`1,22,@foe.debuffs.string@
 
-func BladeSmite()
-    ?item.GetCooldown("blade") <= 0 & item.CanActivate()
-        equip @FallenGod@
-        activate blade
 
-func Ignite(whenReady)
-    var maxStacks = 10
-    var dpIgnition = 100
-    var currentStacks = foe.debuffs.GetCount("ignition")
+    func Dodge()
+        equipL mind_stone
 
-    ?item.CanActivate()
-        ?whenReady & currentStacks = maxStacks
-            activate cinderwisp
-        :?foe.hp + foe.armor <= dpIgnition * currentStacks
-            activate cinderwisp
+    func Bash()
+        equipL triskelion
+        ?item.GetCooldown("bashing_shield") <= 0
+            equipR bashing shield
+        :?item.GetCooldown("dashing_shield") <= 0
+            equipR dashing shield
 
-func FatigueArmor()
-    var cd = item.GetCooldown("heavy_hammer")
-    ?cd <= 0 | cd > 630
+    func BladeSmite()
+        ?item.GetCooldown("blade") <= 0 & item.CanActivate()
+            equip @FallenGod@
+            activate blade
+
+    func Ignite(whenReady)
+        var maxStacks = 10
+        var dpIgnition = 100
+        var currentStacks = foe.debuffs.GetCount("ignition")
+
         ?item.CanActivate()
-            equip heavy hammer
-            activate R
+            ?whenReady & currentStacks = maxStacks
+                activate cinderwisp
+            :?foe.hp + foe.armor <= dpIgnition * currentStacks
+                activate cinderwisp
 
-// AAC - Cancelamento de Animação de Ataque
-?item.left.state = 3
-    equipL 0* wand
-    equipL @item.left@
-?item.right.state = 3
-    equipR 0* sword
-    equipR @item.right@
+    func FatigueArmor()
+        var cd = item.GetCooldown("heavy_hammer")
+        ?cd <= 0 | cd > 630
+            ?item.CanActivate()
+                equip heavy hammer
+                activate R
+
+    // AAC - Cancelamento de Animação de Ataque
+    ?item.left.state = 3
+        equipL 0* wand
+        equipL @item.left@
+    ?item.right.state = 3
+        equipR 0* sword
+        equipR @item.right@
 
 
-Debug()
+    Debug()
 
-?hp < @hpThreshold@ & item.potion = "Vampiric"
-    activate potion
+    ?hp < @hpThreshold@ & item.potion = "Vampiric"
+        activate potion
 
-?foe.GetCount(21) = 0 | pickup
-    equipL star
-    equipR triskelion
+    ?foe.GetCount(21) = 0 | pickup
+        equipL star
+        equipR triskelion
 
-?foe = boss
-    LoadDebuffs()
-
-?loc = Mine
     ?foe = boss
-        BladeSmite()
-    :?foe = bronze_guardian
-        ?foe.state = 32 & foe.time = 30
-            Dodge()
-        ?foe.state = 33 & foe.time <= 200
-            ?foe.armor > 0
-                equipR aether hammer +14
-                ?debuff_armor_fatigue = false
-                    FatigueArmor()
+        LoadDebuffs()
+
+    ?loc = Mine
+        ?foe = boss
+            BladeSmite()
+        :?foe = bronze_guardian
+            Ignite(true)
+            ?foe.state = 32 & foe.time = 30
+                Dodge()
+            ?foe.state = 33 & foe.time <= 200
+                ?foe.armor > 0
+                    equipR aether hammer +14
+                    ?debuff_armor_fatigue = false
+                        FatigueArmor()
+                    :?debuff_dot = false
+                        equipL fire wand 10*
+                    :
+                        equipL aether hammer +10
+            :
+                equipR aether wand 10* +7
+                ?debuff_dot = false
+                    equipL fire wand 10*
+                :
+                    equipR aether wand 10* +1
+        :?foe = boss & foe ! phase1
+            Ignite(false)
+            ?foe.GetCount(10) = 1 & item.GetCooldown("mind") <= 0
+                Dodge()
+            :
+                equipR aether wand 10* +7
+                ?debuff_chill = false
+                    equipL ice wand 10* +10
                 :?debuff_dot = false
                     equipL fire wand 10*
                 :
-                    equipL aether hammer +10
-        :
-            equipR aether wand 10* +7
-            ?debuff_dot = false
-                equipL fire wand 10*
-            :
-                equipR aether wand 10* +1
-    :?foe = boss & foe ! phase1
-        ?foe.GetCount(10) = 1 & item.GetCooldown("mind") <= 0
-            Dodge()
-        :
-            equipR aether wand 10* +7
-            ?debuff_chill = false
-                equipL ice wand 10* +10
+                    equipL aether wand 10* +1
+
+    ?loc = Caves
+        ?foe = boss
+            Ignite(false)
+            equipL ice wand 10* +10
+            ?foe.state = 133 | foe.state = 132
+                equipR ashenguard
+            :?debuff_damage = false
+                equipR poison wand 10*
             :?debuff_dot = false
-                equipL fire wand 10*
+                equipR fire wand 10*
             :
-                equipL aether wand 10* +1
+                equipR ice wand 10* +11
 
-?loc = Caves
-    ?foe = boss
-        equipL ice wand 10* +10
-        ?foe.state = 133 | foe.state = 132
-            equipR ashenguard
-        :?debuff_damage = false
-            equipR poison wand 10*
-        :?debuff_dot = false
-            equipR fire wand 10*
-        :
-            equipR ice wand 10* +11
+    ?foe ! boss
+        equipL vigor wand 10*
+        equipR fire wand 10*
 
-?foe ! boss
-    equipL vigor wand 10*
-    equipR fire wand 10*
+    ?foe = immune_to_ranged & foe.GetCount(20) ! 0
+        equip heavy hammer +10
 
-?foe = immune_to_ranged & foe.GetCount(20) ! 0
-    equip heavy hammer +10
+    ?summon.count = 0 & item.CanActivate()
+        equipR fire talisman
+        activate R
 
-?summon.count = 0 & item.CanActivate()
-    equipR fire talisman
-    activate R
-
-?foe.GetCount(40) >= 10
-    BladeSmite()
+    ?foe.GetCount(40) >= 10
+        BladeSmite()
